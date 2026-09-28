@@ -163,7 +163,7 @@ python validation_TE.py --help
 ```
 
 ```
-( for PHENO in MMAF DYSCHROM HYPCARD CKD ; do
+( for PHENO in MMAF HYPCARD CKD ; do
     if [ "$PHENO" == "MMAF" ]; then
        TISSUE="testis"
     elif [ "$PHENO" == "CKD" ]; then

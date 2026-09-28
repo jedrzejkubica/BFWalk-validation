@@ -1,22 +1,30 @@
 # BFWalk-validation
 
-This repository contains scripts for the validation of **[BFWalk](https://github.com/jedrzejkubica/BFWalk)** as described in the submitted manuscript [DOI TBA]. We performed leave-one-out cross-validation (LOO CV) and tissue enrichment validation to compare the performance of BFWalk with RWR (as implemented in MultiXrank[^1]) and NetCore[^2].
+This repository contains scripts and instructions for the validation of **[BFWalk](https://github.com/jedrzejkubica/BFWalk)** as described in the submitted manuscript [DOI TBA]. Here we describe how we performed leave-one-out cross-validation (LOO CV) and tissue enrichment validation, and compared the performance of BFWalk with RWR (as implemented in MultiXrank[^1]) and NetCore[^2].
 
 
 ### Step 1. Run LOO CV for BFWalk
 
-We assume that BFWalk is installed as described in [BFWalk](https://github.com/jedrzejkubica/BFWalk) and that input data (interactome, seeds) is prepared as described in [BFWalk Interactome](https://github.com/jedrzejkubica/BFWalk/tree/main/Interactome). We provide a human interactome and seeds for which we evaluated BFWalk in [data/](data/). Phenotype-associated genes were downloaded from the Human Phenotype Ontology: for hypertrophic cardiomyopathy in December 2025, and for dyschromatopsia and chronic kidney disease in March 2026. Then these genes were mapped to proteins using UniProt as available in June 2026.
+We assume that BFWalk is installed as described in [BFWalk](https://github.com/jedrzejkubica/BFWalk) and that input data (interactome, seeds) is prepared as described in [BFWalk Interactome](https://github.com/jedrzejkubica/BFWalk/tree/main/Interactome). We provide a human interactome and seeds for which we evaluated BFWalk in [data/](data/). Phenotype-associated genes were downloaded from the Human Phenotype Ontology or were provided via expert annotation from our collaborators (PF Ray and ZE Kherraf, personal communication), then they were mapped to proteins using UniProt (as available in June 2026), which were used as seeds.
 
-Scores (`scores_LOO.tsv`) and ranks (`ranks_LOO.tsv`) for the left-out genes will be saved in `--out`, logs will be in `log_LOO.txt`.
+| Phenotype | seeds file | source | version date |
+|---|---|---|---|
+| Hypertrophic cardiomyopathy | `causal_proteins_HYPCARD.txt` | HPO | December 2025 |
+| Dyschromatopsia | `causal_proteins_DYSCHROM.txt` | HPO | March 2026 |
+| Chronic kidney disease | `causal_proteins_CKD.txt` | HPO | March 2026 |
+| Multiple morphological abnormalities of the sperm flagella | `causal_proteins_MMAF.txt` | expert annotation | July 2026 |
+
+
+Scores (`scores_LOO.tsv`) and ranks (`ranks_LOO.tsv`) for the left-out seeds will be saved in `--out`, logs will be in `log_LOO.txt`.
 
 ```
-( for PHENO in DYSCHROM HYPCARD CKD ; do
+( for PHENO in MMAF DYSCHROM HYPCARD CKD ; do
     mkdir -p BFWalk-output/${PHENO}/ ;
 done )
 ```
 
 ```
-( for PHENO in DYSCHROM HYPCARD CKD ; do
+( for PHENO in MMAF DYSCHROM HYPCARD CKD ; do
     python run_BFWalk/leave_one_out.py \
         --network data/interactome_human.sif \
         --seeds data/causal_proteins_${PHENO}.txt \
@@ -33,15 +41,15 @@ Create a Python environment and install MultiXrank as described in [https://gith
 A default config file is provided at [run_multixrank/default/config.yml](run_multixrank/default/config.yml). All output files will be saved in `multixrank-output/`.
 
 ```
-( for PHENO in DYSCHROM HYPCARD CKD ; do
+( for PHENO in MMAF DYSCHROM HYPCARD CKD ; do
     mkdir -p multixrank-output/${PHENO}/ ;
 done )
 ```
 
-The MultiXrank scoring script takes the interactome SIF file and BFWalk-derived left-out genes' ranks as input. The interactome SIF file from BFWalk will be automatically converted to a TSV file (with two columns: node1, node2) as required by MultiXrank. The scoring script produces scores for all genes in the interactome, they will be saved in `multixrank-output/multiplex_1.tsv`.
+MultiXrank takes the interactome SIF file and BFWalk-derived left-out seeds ranks as input. The interactome SIF file from BFWalk will be automatically converted to a TSV file (with two columns: node1, node2) as required by MultiXrank. The scoring script produces scores for all nodes in the interactome, they will be saved in `multixrank-output/multiplex_1.tsv`.
 
 ```
-( for PHENO in DYSCHROM HYPCARD CKD ; do
+( for PHENO in MMAF DYSCHROM HYPCARD CKD ; do
     python run_multixrank/run_multixrank.py \
         --network data/interactome_human.sif \
         --BFWalk_ranks BFWalk-output/${PHENO}/ranks_LOO.tsv \
@@ -50,10 +58,10 @@ The MultiXrank scoring script takes the interactome SIF file and BFWalk-derived 
 done )
 ```
 
-Then, run leave-one-out with the same input files as in the previous step. One subdirectory for each left-out gene will created for temporary files.
+Then, run leave-one-out with the same input files as in the previous step. One subdirectory for each left-out seeds will created for temporary files.
 
 ```
-( for PHENO in DYSCHROM HYPCARD CKD ; do
+( for PHENO in MMAF DYSCHROM HYPCARD CKD ; do
     python run_multixrank/run_leave_one_out.py \
         --network data/interactome_human.sif \
         --BFWalk_ranks BFWalk-output/${PHENO}/ranks_LOO.tsv \
@@ -82,10 +90,10 @@ python run_netcore/run_permutations.py \
     2>netcore-output/log_permut.txt
 ```
 
-Then, run the NetCore scoring script with an interactome TSV file (`-e`),the seeds file (`-c`) and the permutations directory (`-pd`). It saves scores for all genes in the network in `netcore-output/random_walk_weights.txt` (`-o`). Both stdout and stderr will be captured in `log.txt`.
+Then, run NetCore with an interactome TSV file (`-e`),the seeds file (`-c`) and the permutations directory (`-pd`). It saves scores for all nodes in the network in `netcore-output/random_walk_weights.txt` (`-o`). Both stdout and stderr will be captured in `log.txt`.
 
 ```
-( for PHENO in DYSCHROM HYPCARD CKD ; do
+( for PHENO in MMAF DYSCHROM HYPCARD CKD ; do
     mkdir -p netcore-output/${PHENO}/output/ ;
     python run_netcore/NetCore/netcore/netcore.py \
             -e multixrank-output/${PHENO}/interactome_human.tsv \
@@ -103,10 +111,10 @@ Then, run the leave-one-out bash script, it follows this usage:
 ./run_leave_one_out.sh <interactome> <seeds_dir> <permutation_dir> <out_dir>
 ```
 
-It takes arguments in the following order: interactome TSV file (produced for MultiXrank), the temporary files produced by MultiXrank (in `multixrank-output/tmp/`), the permutations subdirectory and the output directory. One subdirectory will be created for each left-out gene in the output directory, each containing `random_walk_weights.txt` with genes scores.
+It takes arguments in the following order: interactome TSV file (produced for MultiXrank), the temporary files produced by MultiXrank (in `multixrank-output/tmp/`), the permutations subdirectory and the output directory. One subdirectory will be created for each left-out seed in the output directory, each containing `random_walk_weights.txt` with genes scores.
 
 ```
-( for PHENO in DYSCHROM HYPCARD CKD ; do
+( for PHENO in MMAF DYSCHROM HYPCARD CKD ; do
     run_netcore/run_leave_one_out.sh \
         multixrank-output/${PHENO}/interactome_human.tsv \
         multixrank-output/${PHENO}/tmp/ \
@@ -125,14 +133,14 @@ mkdir validation_logs ;
 mkdir figures ;
 ```
 
-[validation_CDF.py](validation_CDF.py) calculates and plots a cumulative distribution function (CDF) for left-out gene ranks. CDF curves show the proportion of left-out genes recovered at or above rank x, for every rank x. The area under the curve (AUC) is calculated and shown in the legend.
+[validation_CDF.py](validation_CDF.py) calculates and plots a cumulative distribution function (CDF) for left-out seeds ranks. CDF curves show the proportion of left-out seeds recovered at or above rank x, for every rank x. The area under the curve (AUC) is calculated and shown in the legend.
 
 ```
 python validation_CDF.py --help
 ```
 
 ```
-( for PHENO in DYSCHROM HYPCARD CKD ; do
+( for PHENO in MMAF DYSCHROM HYPCARD CKD ; do
     python validation_CDF.py \
        --network data/interactome_human.sif \
        --BFWalk_ranks BFWalk-output/${PHENO}/ranks_LOO.tsv \
@@ -155,8 +163,10 @@ python validation_TE.py --help
 ```
 
 ```
-( for PHENO in DYSCHROM HYPCARD CKD ; do
-    if [ "$PHENO" == "CKD" ]; then
+( for PHENO in MMAF DYSCHROM HYPCARD CKD ; do
+    if [ "$PHENO" == "MMAF" ]; then
+       TISSUE="testis"
+    elif [ "$PHENO" == "CKD" ]; then
        TISSUE="cortex of kidney"
     else
        TISSUE="heart left ventricle"
@@ -175,7 +185,7 @@ python validation_TE.py --help
 done )
 ```
 
-[validation_ranksVsDeg.py](validation_ranksVsDeg.py) examines the relationship between the degrees of the left-out genes and the differences in their ranks between BFWalk and MultiXrank, and between BFWalk and NetCore.
+[validation_ranksVsDeg.py](validation_ranksVsDeg.py) examines the relationship between the degrees of the left-out seeds and the differences in their ranks between BFWalk and MultiXrank, and between BFWalk and NetCore.
 
 ```
 python validation_ranksVsDeg.py --help
@@ -183,8 +193,8 @@ python validation_ranksVsDeg.py --help
 
 ```
 python validation_rankVsDeg.py \
-    --network data/interactome_human_evidence2_OR_direct1.sif \
-    --phenotypes HYPCARD DYSCHROM CKD \
+    --network data/interactome_human.sif \
+    --phenotypes MMAF HYPCARD DYSCHROM CKD \
     --BFWalk_out_dir BFWalk-output/ \
     --multixrank_out_dir multixrank-output/ \
     --netcore_out_dir netcore-output/ \

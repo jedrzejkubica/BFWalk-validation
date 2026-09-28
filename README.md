@@ -18,7 +18,7 @@ done )
 ```
 ( for PHENO in DYSCHROM HYPCARD CKD ; do
     python run_BFWalk/leave_one_out.py \
-        --network data/interactome_human_evidence2_OR_direct1.sif \
+        --network data/interactome_human.sif \
         --seeds data/causal_proteins_${PHENO}.txt \
         --out BFWalk-output/${PHENO}/ \
         2>BFWalk-output/${PHENO}/log_LOO.txt ;
@@ -43,7 +43,7 @@ The MultiXrank scoring script takes the interactome SIF file and BFWalk-derived 
 ```
 ( for PHENO in DYSCHROM HYPCARD CKD ; do
     python run_multixrank/run_multixrank.py \
-        --network data/interactome_human_evidence2_OR_direct1.sif \
+        --network data/interactome_human.sif \
         --BFWalk_ranks BFWalk-output/${PHENO}/ranks_LOO.tsv \
         --config run_multixrank/default/config.yml \
         --out multixrank-output/${PHENO}/ ;
@@ -55,7 +55,7 @@ Then, run leave-one-out with the same input files as in the previous step. One s
 ```
 ( for PHENO in DYSCHROM HYPCARD CKD ; do
     python run_multixrank/run_leave_one_out.py \
-        --network data/interactome_human_evidence2_OR_direct1.sif \
+        --network data/interactome_human.sif \
         --BFWalk_ranks BFWalk-output/${PHENO}/ranks_LOO.tsv \
         --config run_multixrank/default/config.yml \
         --out multixrank-output/${PHENO}/ ;
@@ -77,7 +77,7 @@ First, NetCore requires running edge permutations on the interactome. This scrip
 
 ```
 python run_netcore/run_permutations.py \
-    --interactome multixrank-output/${PHENO}/interactome_human_evidence2_OR_direct1.tsv \
+    --interactome multixrank-output/${PHENO}/interactome_human.tsv \
     --output-path netcore-output/permutations/ \
     2>netcore-output/log_permut.txt
 ```
@@ -88,7 +88,7 @@ Then, run the NetCore scoring script with an interactome TSV file (`-e`),the see
 ( for PHENO in DYSCHROM HYPCARD CKD ; do
     mkdir -p netcore-output/${PHENO}/output/ ;
     python run_netcore/NetCore/netcore/netcore.py \
-            -e multixrank-output/${PHENO}/interactome_human_evidence2_OR_direct1.tsv \
+            -e multixrank-output/${PHENO}/interactome_human.tsv \
             -s data/causal_proteins_${PHENO}.txt \
             -pd netcore-output/permutations/interactome_human_edge_permutations/ \
             -o netcore-output/${PHENO}/ \
@@ -108,7 +108,7 @@ It takes arguments in the following order: interactome TSV file (produced for Mu
 ```
 ( for PHENO in DYSCHROM HYPCARD CKD ; do
     run_netcore/run_leave_one_out.sh \
-        multixrank-output/${PHENO}/interactome_human_evidence2_OR_direct1.tsv \
+        multixrank-output/${PHENO}/interactome_human.tsv \
         multixrank-output/${PHENO}/tmp/ \
         netcore-output/permutations/interactome_human_edge_permutations/ \
         netcore-output/${PHENO}/ ;
@@ -134,7 +134,7 @@ python validation_CDF.py --help
 ```
 ( for PHENO in DYSCHROM HYPCARD CKD ; do
     python validation_CDF.py \
-       --network data/interactome_human_evidence2_OR_direct1.sif \
+       --network data/interactome_human.sif \
        --BFWalk_ranks BFWalk-output/${PHENO}/ranks_LOO.tsv \
        --multixrank_ranks multixrank-output/${PHENO}/ranks_LOO.tsv \
        --netcore_LOO_dir netcore-output/${PHENO}/ \
@@ -163,7 +163,7 @@ python validation_TE.py --help
     fi
 
     python validation_TE.py \
-        --network data/interactome_human_evidence2_OR_direct1.sif \
+        --network data/interactome_human.sif \
         --uniprot data/uniprot_parsed.tsv \
         --gtex data/E-GTEX-8-query-results.tpmss.tsv \
         --tissue="${TISSUE}" \

@@ -1,6 +1,6 @@
 # BFWalk-validation
 
-This repository contains scripts and instructions for the validation of **[BFWalk](https://github.com/jedrzejkubica/BFWalk)** as described in the submitted manuscript [DOI TBA]. Here we describe how we performed leave-one-out cross-validation (LOO CV) and tissue enrichment validation, and compared the performance of BFWalk with RWR (as implemented in MultiXrank[^1]) and NetCore[^2].
+This repository contains scripts and instructions for the validation of **[BFWalk](https://github.com/jedrzejkubica/BFWalk)** as described in the submitted [manuscript](https://www.biorxiv.org/content/early/2026/09/28/2026.09.22.753510). Here we describe how we performed leave-one-out cross-validation (LOO CV) and tissue enrichment validation, and compared the performance of BFWalk with RWR (as implemented in MultiXrank[^1]) and NetCore[^2].
 
 
 ### Step 1. Run LOO CV for BFWalk

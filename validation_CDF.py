@@ -180,13 +180,16 @@ def ranks_to_curve(ranks, network_size):
 
 
 def plot_CDF(BFWalk_curve, BFWalk_AUC, random_curve, random_AUC, network_size, pheno="", out="CDF.png",
-             multixrank_curve=None, multixrank_AUC=None, netcore_curve=None, netcore_AUC=None):
+             multixrank_curve=None, multixrank_AUC=None, netcore_curve=None, netcore_AUC=None,
+             DSD_curve=None, DSD_AUC=None):
     x = range(network_size)
     matplotlib.pyplot.plot(x, BFWalk_curve, label="BFWalk (AUC={:.3f})".format(BFWalk_AUC), color="#D81B60")
     if multixrank_curve:
         matplotlib.pyplot.plot(x, multixrank_curve, label="RWR (AUC={:.3f})".format(multixrank_AUC), color="#FFC107")
     if netcore_curve:
         matplotlib.pyplot.plot(x, netcore_curve, label="NetCore (AUC={:.3f})".format(netcore_AUC), color="#1E88E5")
+    if DSD_curve:
+        matplotlib.pyplot.plot(x, DSD_curve, label="DSD (AUC={:.3f})".format(DSD_AUC), color="#5D3A9B")
     matplotlib.pyplot.plot(x, random_curve, label="random (AUC={:.3f})".format(random_AUC), color="#004D40")
 
     matplotlib.pyplot.xlabel("rank x", fontsize=12)
@@ -218,7 +221,7 @@ def format_pvalue(pvalue):
     return f"p = {p}"
 
 
-def main(network_file, BFWalk_ranks_file, multixrank_ranks_file=None, netcore_LOO_dir=None,
+def main(network_file, BFWalk_ranks_file, multixrank_ranks_file=None, netcore_LOO_dir=None, DSD_ranks_file=None,
          cdf_path=None, pheno="", weighted=False, directed=False):
     
     logger.info(f"Parsing network {network_file}")
@@ -246,6 +249,10 @@ def main(network_file, BFWalk_ranks_file, multixrank_ranks_file=None, netcore_LO
         logger.info("Parsing NetCore scores")
         netcore_node2rank = netcore_scores_to_ranks(BFWalk_node2rank.keys(), netcore_LOO_dir, len(node2idx))
         assert len(BFWalk_node2rank) == len(netcore_node2rank), "BFWalk and NetCore ranks files have different number of left-out nodes"
+    if DSD_ranks_file:
+        logger.info("Parsing DSD ranks")
+        DSD_node2rank = parse_ranks(DSD_ranks_file)
+        assert len(BFWalk_node2rank) == len(DSD_node2rank), "BFWalk and DSD ranks files have different number of left-out nodes"
     logger.info(f"Found {len(BFWalk_node2rank)} left-out nodes")
 
     # calculate the mean and median degree of the left-out genes (seeds)
@@ -269,6 +276,11 @@ def main(network_file, BFWalk_ranks_file, multixrank_ranks_file=None, netcore_LO
         logger.info(f"AUC: {netcore_AUC:.3f} (NetCore)")
         optional_kwargs.update({'netcore_curve': netcore_curve, 'netcore_AUC': netcore_AUC})
 
+    if DSD_ranks_file is not None:
+        (DSD_curve, DSD_AUC) = ranks_to_curve(DSD_node2rank.values(), len(node2idx))
+        logger.info(f"AUC: {DSD_AUC:.3f} (DSD)")
+        optional_kwargs.update({'DSD_curve': DSD_curve, 'DSD_AUC': DSD_AUC})
+
     random_ranks = generate_random_ranks(len(BFWalk_node2rank), len(node2idx))
     (random_curve, random_AUC) = ranks_to_curve(random_ranks, len(node2idx))
 
@@ -279,6 +291,10 @@ def main(network_file, BFWalk_ranks_file, multixrank_ranks_file=None, netcore_LO
     # "Are BFWalk ranks higher than NetCore ranks?"
     p_value_BFWalk_vs_netcore = scipy.stats.wilcoxon(list(netcore_node2rank.values()), list(BFWalk_node2rank.values()), alternative="greater").pvalue
     logger.info(f"p-value (ranks BFWalk vs NetCore): {format_pvalue(p_value_BFWalk_vs_netcore)}")
+
+    # "Are BFWalk ranks higher than DSD ranks?"
+    p_value_BFWalk_vs_DSD = scipy.stats.wilcoxon(list(DSD_node2rank.values()), list(BFWalk_node2rank.values()), alternative="greater").pvalue
+    logger.info(f"p-value (ranks BFWalk vs DSD): {format_pvalue(p_value_BFWalk_vs_DSD)}")
 
     phenotype=""
     if pheno == "MMAF":
@@ -339,6 +355,11 @@ if __name__ == "__main__":
                         type=pathlib.Path,
                         required=False,
                         default=None)
+    parser.add_argument('--DSD_ranks_file',
+                        help="Path to the DSD ranks file (TSV with header, columns: NODE, RANK)",
+                        type=pathlib.Path,
+                        required=False,
+                        default=None)
     parser.add_argument('--cdf',
                         help="Path to the output figure for the CDF curve (default: CDF.png)",
                         type=pathlib.Path,
@@ -365,6 +386,7 @@ if __name__ == "__main__":
              args.BFWalk_ranks,
              multixrank_ranks_file=args.multixrank_ranks,
              netcore_LOO_dir=args.netcore_LOO_dir,
+             DSD_ranks_file=args.DSD_ranks_file,
              cdf_path=args.cdf,
              pheno=args.pheno,
              weighted=args.weighted,

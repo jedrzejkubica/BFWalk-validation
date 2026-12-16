@@ -1,6 +1,6 @@
 # BFWalk-validation
 
-This repository contains scripts and instructions for the validation of **[BFWalk](https://github.com/jedrzejkubica/BFWalk)** as described in the submitted [manuscript](https://www.biorxiv.org/content/early/2026/09/28/2026.09.22.753510). Here we describe how we performed leave-one-out cross-validation (LOO CV) and tissue enrichment validation, and compared the performance of BFWalk with RWR (as implemented in MultiXrank[^1]) and NetCore[^2].
+This repository contains scripts and instructions for the validation of **[BFWalk](https://github.com/jedrzejkubica/BFWalk)** as described in the submitted [manuscript](https://www.biorxiv.org/content/early/2026/09/28/2026.09.22.753510). Here we describe how we performed leave-one-out cross-validation (LOO CV) and tissue enrichment validation, and compared the performance of BFWalk with RWR (as implemented in MultiXrank[^1]), NetCore[^2] and Diffusion State Distance (DSD) [^3].
 
 
 ### Step 1. Run LOO CV for BFWalk
@@ -124,6 +124,20 @@ done )
 ```
 
 
+### Step 4. Run LOO CV for DSD
+
+Run DSD as implemented in GLIDER (https://github.com/kap-devkota/GLIDER). DSD is designed to create a DSD/GLIDE matrix, but the software package is not intended for network propagation. Therefore, we created a custom script [run_DSD/leave_one_out.py](run_DSD/leave_one_out.py) that can be used for network propagation as follows: same formula as `glide(A, alpha, beta, delta, gamma=1, local="cw")` in glidetools, but only the columns of G corresponding to seeds are calculated. Scores (`scores.tsv`) and ranks for the left-out seeds (`ranks_LOO.tsv`) will be saved in `DSD-output/`.
+
+```
+( for PHENO in MMAF HYPCARD DYSCHROM CKD ; do
+  python run_DSD/leave_one_out.py \
+    --network data/interactome_human.sif \
+    --seeds data/causal_proteins_${PHENO}.txt \
+    --out DSD-output/${PHENO}/ ;
+done )
+```
+
+
 ### Part 2. Perform the analyses
 
 This part covers three analyses to compare BFWalk, MultiXrank and NetCore.
@@ -216,3 +230,4 @@ For validation we used Python 3.9 with the following libraries:
 
 [^1]: Baptista, A., Gonzalez, A., & Baudot, A. (2022). Universal multilayer network exploration by random walk with restart. Communications Physics, 5(1), 1–9. https://doi.org/10.1038/s42005-022-00937-9
 [^2]: Gal Barel, Ralf Herwig, NetCore: a network propagation approach using node coreness, Nucleic Acids Research, Volume 48, Issue 17, 25 September 2020, Page e98, https://doi.org/10.1093/nar/gkaa639
+[^3]: Cao M, Zhang H, Park J, Daniels NM, Crovella ME, Cowen LJ, et al. (2013) Going the Distance for Protein Function Prediction: A New Distance Metric for Protein Interaction Networks. PLoS ONE 8(10): e76339. https://doi.org/10.1371/journal.pone.0076339

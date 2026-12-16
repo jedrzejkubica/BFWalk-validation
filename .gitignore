@@ -11,11 +11,14 @@ BFWalk-README
 
 multixrank-input/
 multixrank-output/
-multixrank-README
+run_multixrank/multixrank-README
 
 netcore-input/
 netcore-output/
-netcore-README
+run_netcore/netcore-README
+
+DSD-output/
+run_DSD/DSD-README
 
 stats/
 network_stats.py

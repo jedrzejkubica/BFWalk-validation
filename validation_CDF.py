@@ -184,7 +184,7 @@ def plot_CDF(BFWalk_curve, BFWalk_AUC, random_curve, random_AUC, network_size, p
     x = range(network_size)
     matplotlib.pyplot.plot(x, BFWalk_curve, label="BFWalk (AUC={:.3f})".format(BFWalk_AUC), color="#D81B60")
     if multixrank_curve:
-        matplotlib.pyplot.plot(x, multixrank_curve, label="MultiXrank (AUC={:.3f})".format(multixrank_AUC), color="#FFC107")
+        matplotlib.pyplot.plot(x, multixrank_curve, label="RWR (AUC={:.3f})".format(multixrank_AUC), color="#FFC107")
     if netcore_curve:
         matplotlib.pyplot.plot(x, netcore_curve, label="NetCore (AUC={:.3f})".format(netcore_AUC), color="#1E88E5")
     matplotlib.pyplot.plot(x, random_curve, label="random (AUC={:.3f})".format(random_AUC), color="#004D40")
@@ -282,7 +282,7 @@ def main(network_file, BFWalk_ranks_file, multixrank_ranks_file=None, netcore_LO
 
     phenotype=""
     if pheno == "MMAF":
-        phenotype = "MMAF"
+        phenotype = "multiple morphological abnormalities\nof the sperm flagella"
     elif pheno == "HYPCARD":
         phenotype = "hypertrophic cardiomyopathy"
     elif pheno == "CKD":

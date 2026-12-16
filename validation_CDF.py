@@ -285,16 +285,19 @@ def main(network_file, BFWalk_ranks_file, multixrank_ranks_file=None, netcore_LO
     (random_curve, random_AUC) = ranks_to_curve(random_ranks, len(node2idx))
 
     # "Are BFWalk ranks higher than MultiXrank ranks?"
-    p_value_BFWalk_vs_multixrank = scipy.stats.wilcoxon(list(multixrank_node2rank.values()), list(BFWalk_node2rank.values()), alternative="greater").pvalue
-    logger.info(f"p-value (ranks BFWalk vs MultiXrank): {format_pvalue(p_value_BFWalk_vs_multixrank)}")
+    if multixrank_ranks_file is not None:
+        p_value_BFWalk_vs_multixrank = scipy.stats.wilcoxon(list(multixrank_node2rank.values()), list(BFWalk_node2rank.values()), alternative="greater").pvalue
+        logger.info(f"p-value (ranks BFWalk vs MultiXrank): {format_pvalue(p_value_BFWalk_vs_multixrank)}")
 
     # "Are BFWalk ranks higher than NetCore ranks?"
-    p_value_BFWalk_vs_netcore = scipy.stats.wilcoxon(list(netcore_node2rank.values()), list(BFWalk_node2rank.values()), alternative="greater").pvalue
-    logger.info(f"p-value (ranks BFWalk vs NetCore): {format_pvalue(p_value_BFWalk_vs_netcore)}")
+    if netcore_LOO_dir is not None:
+        p_value_BFWalk_vs_netcore = scipy.stats.wilcoxon(list(netcore_node2rank.values()), list(BFWalk_node2rank.values()), alternative="greater").pvalue
+        logger.info(f"p-value (ranks BFWalk vs NetCore): {format_pvalue(p_value_BFWalk_vs_netcore)}")
 
     # "Are BFWalk ranks higher than DSD ranks?"
-    p_value_BFWalk_vs_DSD = scipy.stats.wilcoxon(list(DSD_node2rank.values()), list(BFWalk_node2rank.values()), alternative="greater").pvalue
-    logger.info(f"p-value (ranks BFWalk vs DSD): {format_pvalue(p_value_BFWalk_vs_DSD)}")
+    if DSD_ranks_file is not None:
+        p_value_BFWalk_vs_DSD = scipy.stats.wilcoxon(list(DSD_node2rank.values()), list(BFWalk_node2rank.values()), alternative="greater").pvalue
+        logger.info(f"p-value (ranks BFWalk vs DSD): {format_pvalue(p_value_BFWalk_vs_DSD)}")
 
     phenotype=""
     if pheno == "MMAF":

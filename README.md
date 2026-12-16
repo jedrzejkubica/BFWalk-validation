@@ -140,7 +140,7 @@ done )
 
 ### Part 2. Perform the analyses
 
-This part covers three analyses to compare BFWalk, MultiXrank and NetCore.
+This part covers four analyses to compare BFWalk, MultiXrank, NetCore and DSD.
 
 ```
 mkdir validation_logs ;
@@ -160,6 +160,7 @@ python validation_CDF.py --help
        --BFWalk_ranks BFWalk-output/${PHENO}/ranks_LOO.tsv \
        --multixrank_ranks multixrank-output/${PHENO}/ranks_LOO.tsv \
        --netcore_LOO_dir netcore-output/${PHENO}/ \
+       --DSD_ranks_file DSD-output/${PHENO}/ranks_LOO.tsv \
        --cdf figures/${PHENO}_CDF.png \
        --pheno ${PHENO} \
        2>>validation_logs/log_CDF ;
@@ -214,6 +215,19 @@ python validation_rankVsDeg.py \
     --netcore_out_dir netcore-output/ \
     --rankVsDeg figures/ \
     2>>validation_logs/log_rankVsDeg
+```
+
+[validation_GO_enrichment.py](validation_GO_enrichment.py) parses the results table (TSV file) from GO enrichment analysis in PANTHER (https://geneontology.org/) to produce a table and a figure with significant GO terms. The input to PANTHER were the highest-scoring genes from BFWalk.
+
+```
+python validation_GO_enrichment.py --help
+```
+
+```
+python validation_GO_enrichment.py \
+    --go_results analysis.txt \
+    --out_table significant_terms.tsv \
+    --out_plot figures/GO_enrichment.png
 ```
 
 

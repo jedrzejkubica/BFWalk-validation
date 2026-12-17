@@ -201,7 +201,7 @@ python validation_TE.py --help
 done )
 ```
 
-[validation_ranksVsDeg.py](validation_ranksVsDeg.py) examines the relationship between the degrees of the left-out seeds and the differences in their ranks between BFWalk and MultiXrank, and between BFWalk and NetCore.
+[validation_ranksVsDeg.py](validation_ranksVsDeg.py) examines the relationship between the degrees of the left-out seeds and the differences in their ranks between BFWalk and MultiXrank, between BFWalk and NetCore, and between BFWalk and DSD.
 
 ```
 python validation_ranksVsDeg.py --help
@@ -214,6 +214,7 @@ python validation_rankVsDeg.py \
     --BFWalk_out_dir BFWalk-output/ \
     --multixrank_out_dir multixrank-output/ \
     --netcore_out_dir netcore-output/ \
+    --DSD_out_dir DSD-output \
     --rankVsDeg figures/ \
     2>>validation_logs/log_rankVsDeg
 ```

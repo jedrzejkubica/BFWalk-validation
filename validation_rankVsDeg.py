@@ -193,11 +193,11 @@ def plot_rankVsDeg(rank_diff, negative_rank_degrees, positive_rank_degrees, node
 
 
 def main(network_file, phenotypes, BFWalk_out_dir, multixrank_out_dir=None, netcore_out_dir=None,
-         rankVsDeg_dir="./", weighted=False, directed=False):
+         DSD_out_dir=None, rankVsDeg_dir="./", weighted=False, directed=False):
 
-    if not (multixrank_out_dir or netcore_out_dir):
-        logger.warning("Provide MultiXrank and/or NetCore output directories")
-        raise Exception("No MultiXrank and/or NetCore output directories provided")
+    if not (multixrank_out_dir or netcore_out_dir or DSD_out_dir):
+        logger.warning("Provide MultiXrank and/or NetCore and/or DSD output directories")
+        raise Exception("No MultiXrank and/or NetCore and/or DSD output directories provided")
 
     rankVsDeg_dir.parent.mkdir(parents=True, exist_ok=True)  # Path.parent of a bare filename returns Path("."), and mkdir on "."
 
@@ -225,6 +225,7 @@ def main(network_file, phenotypes, BFWalk_out_dir, multixrank_out_dir=None, netc
     BFWalk_node2rank = {}
     multixrank_node2rank = {}
     netcore_node2rank = {}
+    DSD_node2rank = {}
 
     for phenotype in phenotypes:
         # search all subdirectories of the BFWalk output directory for "ranks_LOO.tsv"
@@ -249,7 +250,15 @@ def main(network_file, phenotypes, BFWalk_out_dir, multixrank_out_dir=None, netc
             (rank_diff, negative_rank_degrees, positive_rank_degrees, node_degrees) = calculate_rank_difference(BFWalk_node2rank_pheno,
                                                                                                                 netcore_node2rank_pheno,
                                                                                                                 interactome)
-
+        if DSD_out_dir:
+            DSD_ranks_file = os.path.join(DSD_out_dir, phenotype, "ranks_LOO.tsv")
+            DSD_node2rank_pheno = parse_ranks(DSD_ranks_file)
+            DSD_node2rank.update(DSD_node2rank_pheno)
+            logger.info(f"{phenotype}: BFWalk vs DSD")
+            (rank_diff, negative_rank_degrees, positive_rank_degrees, node_degrees) = calculate_rank_difference(BFWalk_node2rank_pheno,
+                                                                                                                DSD_node2rank_pheno,
+                                                                                                                interactome)
+                                                                                                            
     if multixrank_out_dir:
         assert len(BFWalk_node2rank) == len(multixrank_node2rank), "BFWalk and MultiXrank ranks files have different number of left-out nodes"
         logger.info(f"all phenotypes: BFWalk vs MultiXrank")
@@ -270,6 +279,17 @@ def main(network_file, phenotypes, BFWalk_out_dir, multixrank_out_dir=None, netc
         rankVsDeg_path = os.path.join(rankVsDeg_dir, "all_rank_vs_deg_BFWalk_vs_NetCore.png")
         plot_rankVsDeg(rank_diff, negative_rank_degrees, positive_rank_degrees, node_degrees, interactome, "NetCore", rankVsDeg_path)
         spearman_corr = numpy.corrcoef(list(BFWalk_node2rank.values()), list(netcore_node2rank.values()))[0, 1]
+        logger.info(f"Spearman's rank vs degree: {spearman_corr:.3f}")
+
+    if DSD_out_dir:
+        assert len(BFWalk_node2rank) == len(DSD_node2rank), "BFWalk and DSD ranks files have different number of left-out nodes"
+        logger.info(f"all phenotypes: BFWalk vs DSD")
+        (rank_diff, negative_rank_degrees, positive_rank_degrees, node_degrees) = calculate_rank_difference(BFWalk_node2rank,
+                                                                                                            DSD_node2rank,
+                                                                                                            interactome)
+        rankVsDeg_path = os.path.join(rankVsDeg_dir, "all_rank_vs_deg_BFWalk_vs_DSD.png")
+        plot_rankVsDeg(rank_diff, negative_rank_degrees, positive_rank_degrees, node_degrees, interactome, "DSD", rankVsDeg_path)
+        spearman_corr = numpy.corrcoef(list(BFWalk_node2rank.values()), list(DSD_node2rank.values()))[0, 1]
         logger.info(f"Spearman's rank vs degree: {spearman_corr:.3f}")
 
 
@@ -312,6 +332,11 @@ if __name__ == "__main__":
                         type=pathlib.Path,
                         required=False,
                         default=None)
+    parser.add_argument('--DSD_out_dir',
+                        help="Path to the DSD output directory",
+                        type=pathlib.Path,
+                        required=False,
+                        default=None)
     parser.add_argument('--rankVsDeg',
                         help="Path to the output directory for ranks vs degree plots (default: ./)",
                         type=pathlib.Path,
@@ -334,6 +359,7 @@ if __name__ == "__main__":
              args.BFWalk_out_dir,
              multixrank_out_dir=args.multixrank_out_dir,
              netcore_out_dir=args.netcore_out_dir,
+             DSD_out_dir=args.DSD_out_dir,
              rankVsDeg_dir=args.rankVsDeg,
              weighted=args.weighted,
              directed=args.directed)

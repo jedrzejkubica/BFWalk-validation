@@ -299,6 +299,24 @@ def main(network_file, BFWalk_ranks_file, multixrank_ranks_file=None, netcore_LO
         p_value_BFWalk_vs_DSD = scipy.stats.wilcoxon(list(DSD_node2rank.values()), list(BFWalk_node2rank.values()), alternative="greater").pvalue
         logger.info(f"p-value (ranks BFWalk vs DSD): {format_pvalue(p_value_BFWalk_vs_DSD)}")
 
+    # "How many left-out genes are in top k (threshold k = 10, 50, 100, 150)?"
+    for threshold in [10, 50, 100, 150]:
+        logger.info(f"Threshold top k: {threshold}")
+        BFWalk_left_out_in_topK = [node for (node, rank) in BFWalk_node2rank.items() if rank <= threshold]
+        logger.info(f"Found {len(BFWalk_left_out_in_topK)} out of {len(BFWalk_node2rank)} left-out genes (BFWalk)")
+
+        if multixrank_ranks_file:
+            multixrank_left_out_in_topK = [node for (node, rank) in multixrank_node2rank.items() if rank <= threshold]
+            logger.info(f"Found {len(multixrank_left_out_in_topK)} out of {len(multixrank_node2rank)} left-out genes (RWR)")
+        
+        if netcore_LOO_dir:
+            netcore_left_out_in_topK = [node for (node, rank) in netcore_node2rank.items() if rank <= threshold]
+            logger.info(f"Found {len(netcore_left_out_in_topK)} out of {len(netcore_node2rank)} left-out genes (NetCore)")
+        
+        if DSD_ranks_file:
+            DSD_left_out_in_topK = [node for (node, rank) in DSD_node2rank.items() if rank <= threshold]
+            logger.info(f"Found {len(DSD_left_out_in_topK)} out of {len(DSD_node2rank)} left-out genes (DSD)")
+
     phenotype=""
     if pheno == "MMAF":
         phenotype = "multiple morphological abnormalities\nof the sperm flagella"

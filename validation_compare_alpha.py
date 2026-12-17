@@ -66,57 +66,6 @@ def parse_ranks(ranks_file):
     return(node2rank)
 
 
-def netcore_scores_to_ranks(left_out, netcore_LOO_dir, n_nodes):
-    """
-    Iterates over the list of left-out nodes,
-    for each left-out node opens a leave-one-out file (with nodes sorted by descending score,
-    so the first node has rank=1, the second node has rank=2, etc),
-    finds the rank of the left-out node;
-    for left-out nodes for which scores are missing (not in the main network component), we assign scores=0.
-
-    arguments:
-    - left_out: list of left-out nodes
-    - netcore_LOO_dir: directory with NetCore scores files for left-out nodes,
-        eg. for each left-out node scores for all nodes in the interactome are in:
-        netcore-output/{PHENOTYPE}/output_{LEFT-OUT-NODE}/random_walk_weights.txt
-    - n_nodes: total number of nodes in the network
-    
-    returns:
-    - node2rank: dict with key=left-out node, value=rank
-    """
-    node2rank = {}
-
-    for left_out_node in left_out:
-        netcore_LOO_file = os.path.join(netcore_LOO_dir, f"output_{left_out_node}", "random_walk_weights.txt")
-        if not os.path.isfile(netcore_LOO_file):
-            raise Exception(f"NetCore scores file not found for left-out node {left_out_node}: {netcore_LOO_file}")
-
-        with open(netcore_LOO_file, 'r') as f:
-            header = f.readline()
-            if not header.startswith("node_index\t"):
-                raise Exception(f"NetCore scores file problem for left-out node {left_out_node}, wrong format: {netcore_LOO_file}")
-
-            rank = 1
-            found = False
-            for line in f:
-                split_line = line.rstrip().split("\t")
-                if len(split_line) != 4:
-                    raise Exception(f"Invalid line in NetCore scores file for left-out node {left_out_node}: {line}")
-
-                (idx, node, score, pvalue) = split_line
-                if node == left_out_node:
-                    node2rank[left_out_node] = rank
-                    found = True
-                    break
-                rank += 1
-
-            if not found:
-                # If the left-out node is not found in the NetCore scores file, assign score=0 (rank==n_nodes)
-                node2rank[left_out_node] = n_nodes
-
-    return(node2rank)
-
-
 def generate_random_ranks(n_left_out, network_size):
     """
     Generate ranks with a random classifier

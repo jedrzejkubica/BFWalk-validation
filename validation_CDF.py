@@ -39,13 +39,15 @@ matplotlib.pyplot.set_loglevel('warning')
 
 def parse_ranks(ranks_file):
     """
-    Parses a TSV ranks file (with header) with two columns: NODE, RANK
+    Parses a TSV ranks file (with header) with two columns: NODE, RANK.
+    Ranks are calculated such that the left-out genes (seeds) are excluded.
 
     Returns:
     - node2rank: dict with key=node, value=rank
     """
     node2rank = {}
-    
+    node2rank_with_seeds = {}  # ranks include seeds
+
     with open(ranks_file, 'r') as f:
         header = f.readline()
         if not header.startswith("NODE\t"):
@@ -61,7 +63,12 @@ def parse_ranks(ranks_file):
                 rank = int(rank)
             except ValueError:
                 raise Exception(f"Invalid rank value in ranks file: {rank} is not an integer")
-            node2rank[node] = rank
+            node2rank_with_seeds[node] = rank
+
+    # exclude seeds from ranks
+    # each rank becomes rank - (number of seeds - 1)
+    for node in node2rank_with_seeds:
+        node2rank[node] = node2rank_with_seeds[node] - len(node2rank_with_seeds) + 1
 
     return(node2rank)
 
@@ -73,6 +80,7 @@ def netcore_scores_to_ranks(left_out, netcore_LOO_dir, n_nodes):
     so the first node has rank=1, the second node has rank=2, etc),
     finds the rank of the left-out node;
     for left-out nodes for which scores are missing (not in the main network component), we assign scores=0.
+    Ranks are calculated such that the left-out genes (seeds) are excluded.
 
     arguments:
     - left_out: list of left-out nodes
@@ -85,6 +93,7 @@ def netcore_scores_to_ranks(left_out, netcore_LOO_dir, n_nodes):
     - node2rank: dict with key=left-out node, value=rank
     """
     node2rank = {}
+    node2rank_with_seeds = {}  # ranks include seeds
 
     for left_out_node in left_out:
         netcore_LOO_file = os.path.join(netcore_LOO_dir, f"output_{left_out_node}", "random_walk_weights.txt")
@@ -105,14 +114,48 @@ def netcore_scores_to_ranks(left_out, netcore_LOO_dir, n_nodes):
 
                 (idx, node, score, pvalue) = split_line
                 if node == left_out_node:
-                    node2rank[left_out_node] = rank
+                    node2rank_with_seeds[left_out_node] = rank
                     found = True
                     break
                 rank += 1
 
             if not found:
                 # If the left-out node is not found in the NetCore scores file, assign score=0 (rank==n_nodes)
-                node2rank[left_out_node] = n_nodes
+                node2rank_with_seeds[left_out_node] = n_nodes
+
+    # exclude seeds from ranks
+    # each rank becomes rank - (number of seeds - 1)
+    for node in node2rank_with_seeds:
+        node2rank[node] = node2rank_with_seeds[node] - len(node2rank_with_seeds) + 1
+
+    return(node2rank)
+
+
+def parse_DSD_ranks(ranks_file):
+    """
+    Parses a TSV ranks file (with header) with two columns: NODE, RANK.
+
+    Returns:
+    - node2rank: dict with key=node, value=rank
+    """
+    node2rank = {}
+
+    with open(ranks_file, 'r') as f:
+        header = f.readline()
+        if not header.startswith("NODE\t"):
+            raise Exception("Ranks file problem, wrong format")
+
+        for line in f:
+            split_line = line.rstrip().split("\t")
+            if len(split_line) != 2:
+                raise Exception(f"Invalid line in ranks file: {line}")
+
+            (node, rank) = split_line
+            try:
+                rank = int(rank)
+            except ValueError:
+                raise Exception(f"Invalid rank value in ranks file: {rank} is not an integer")
+            node2rank[node] = rank
 
     return(node2rank)
 
@@ -251,7 +294,7 @@ def main(network_file, BFWalk_ranks_file, multixrank_ranks_file=None, netcore_LO
         assert len(BFWalk_node2rank) == len(netcore_node2rank), "BFWalk and NetCore ranks files have different number of left-out nodes"
     if DSD_ranks_file:
         logger.info("Parsing DSD ranks")
-        DSD_node2rank = parse_ranks(DSD_ranks_file)
+        DSD_node2rank = parse_DSD_ranks(DSD_ranks_file)
         assert len(BFWalk_node2rank) == len(DSD_node2rank), "BFWalk and DSD ranks files have different number of left-out nodes"
     logger.info(f"Found {len(BFWalk_node2rank)} left-out nodes")
 

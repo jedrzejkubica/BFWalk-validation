@@ -195,6 +195,7 @@ python validation_TE.py --help
         --BFWalk_scores BFWalk-output/${PHENO}/scores.tsv \
         --multixrank_scores multixrank-output/${PHENO}/multiplex_1.tsv \
         --netcore_scores netcore-output/${PHENO}/output/random_walk_weights.txt \
+        --DSD_scores DSD-output/${PHENO}/scores.tsv \
         --matrix figures/${PHENO}_comparison_matrix.png \
         2>>validation_logs/log_TE ;
 done )

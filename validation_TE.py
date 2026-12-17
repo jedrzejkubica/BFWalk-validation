@@ -346,14 +346,14 @@ def comparison_matrix_row(method, highest_scoring, tissue_enriched, non_tissue_e
 ############################
 
 def main(network_file, uniprot_file, gtex_file, tissue, BFWalk_scores_file,
-         multixrank_scores_file=None, netcore_scores_file=None,
+         multixrank_scores_file=None, netcore_scores_file=None, DSD_scores_file=None,
          comparison_matrix_path="comparison_matrix.png",
          highest_scoring_threshold=10.0, enrichement_threshold=10.0,
          weighted=False, directed=False):
 
-    if not (multixrank_scores_file or netcore_scores_file):
-        logger.warning("Provide MultiXrank and/or NetCore scores files")
-        raise Exception("No MultiXrank and/or NetCore scores files provided")
+    if not (multixrank_scores_file or netcore_scores_file or DSD_scores_file):
+        logger.warning("Provide MultiXrank and/or NetCore and/or DSD scores files")
+        raise Exception("No MultiXrank and/or NetCore and/or DSD scores files provided")
 
     logger.info(f"Parsing network {network_file}")
     (edge_list, node2idx, idx2node) = data_parser.parse_network(network_file, weighted, directed)
@@ -426,6 +426,17 @@ def main(network_file, uniprot_file, gtex_file, tissue, BFWalk_scores_file,
         comparison_matrix.append(netcore_comparison_row)
         row_labels.append("NetCore")
 
+    if DSD_scores_file:
+        logger.info("Parsing DSD scores")
+        DSD_node2score = parse_BFWalk_scores(DSD_scores_file)
+        (DSD_highest_scoring, DSD_low_scoring) = get_highest_scoring_nodes(DSD_node2score, interactome, protein2enrichment, highest_scoring_threshold)
+        logger.info(f"DSD: Selected {len(DSD_highest_scoring)} highest-scoring genes")
+        DSD_pvalue = contingency_matrix(DSD_highest_scoring, DSD_low_scoring, tissue_enriched, non_tissue_enriched)
+        logger.info(f"DSD enrichment: {DSD_pvalue}")
+        DSD_comparison_row = comparison_matrix_row("DSD", DSD_highest_scoring, tissue_enriched, non_tissue_enriched, DSD_pvalue)
+        comparison_matrix.append(DSD_comparison_row)
+        row_labels.append("DSD")
+
     # plot the comparison table
     fig, ax = matplotlib.pyplot.subplots(figsize=(10, 8))
     table = ax.table(comparison_matrix, 
@@ -454,7 +465,7 @@ if __name__ == "__main__":
         prog=script_name,
         description="""
         Validation of the tissue enrichment of the highest scoring genes,
-        using the BFWalk, MultiXrank and NetCore scores.
+        using the BFWalk, MultiXrank, NetCore and DSD scores.
         """)
     parser.add_argument('--network',
                         help="Path to the network SIF file",
@@ -487,6 +498,10 @@ if __name__ == "__main__":
                         type=pathlib.Path,
                         required=False,
                         default=None)
+    parser.add_argument('--DSD_scores',
+                        help="Path to the DSD scores file (TSV with header, columns: NODE, SCORE)",
+                        type=pathlib.Path,
+                        required=True)
     parser.add_argument('--matrix',
                         help="Path to the output figure for the comparison matrix (default: comparison_matrix.png)",
                         type=pathlib.Path,
@@ -521,6 +536,7 @@ if __name__ == "__main__":
              args.BFWalk_scores,
              multixrank_scores_file=args.multixrank_scores,
              netcore_scores_file=args.netcore_scores,
+             DSD_scores_file=args.DSD_scores,
              comparison_matrix_path=args.matrix,
              highest_scoring_threshold=args.highest_scoring_threshold,
              enrichement_threshold=args.enrichement_threshold,

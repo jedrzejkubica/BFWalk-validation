@@ -93,7 +93,6 @@ def netcore_scores_to_ranks(left_out, netcore_LOO_dir, n_nodes):
     - node2rank: dict with key=left-out node, value=rank
     """
     node2rank = {}
-    node2rank_with_seeds = {}  # ranks include seeds
 
     for left_out_node in left_out:
         netcore_LOO_file = os.path.join(netcore_LOO_dir, f"output_{left_out_node}", "random_walk_weights.txt")
@@ -105,7 +104,7 @@ def netcore_scores_to_ranks(left_out, netcore_LOO_dir, n_nodes):
             if not header.startswith("node_index\t"):
                 raise Exception(f"NetCore scores file problem for left-out node {left_out_node}, wrong format: {netcore_LOO_file}")
 
-            rank = 1
+            rank = 1  # rank among non-seeds
             found = False
             for line in f:
                 split_line = line.rstrip().split("\t")
@@ -114,19 +113,15 @@ def netcore_scores_to_ranks(left_out, netcore_LOO_dir, n_nodes):
 
                 (idx, node, score, pvalue) = split_line
                 if node == left_out_node:
-                    node2rank_with_seeds[left_out_node] = rank
+                    node2rank[left_out_node] = rank
                     found = True
                     break
-                rank += 1
+                if node not in left_out:
+                    rank += 1
 
             if not found:
-                # If the left-out node is not found in the NetCore scores file, assign score=0 (rank==n_nodes)
-                node2rank_with_seeds[left_out_node] = n_nodes
-
-    # exclude seeds from ranks
-    # each rank becomes rank - (number of seeds - 1)
-    for node in node2rank_with_seeds:
-        node2rank[node] = node2rank_with_seeds[node] - len(node2rank_with_seeds) + 1
+                # score=0: ranked last among non-seed nodes
+                node2rank[left_out_node] = n_nodes - len(left_out) + 1
 
     return(node2rank)
 

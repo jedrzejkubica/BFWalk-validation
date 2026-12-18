@@ -55,9 +55,14 @@ def main(figures, out_figure="fig_all.png"):
         ax.imshow(img)
         ax.axis("off")
 
-        ax.text(
-            0.02, 0.95, label,
-            transform=ax.transAxes,
+        # pin each image to the top-left corner of its grid cell instead of centring it
+        ax.set_anchor("NW")
+        # place the label at a fixed offset (in points) from that corner,
+        # rather than at a fraction of the image size
+        ax.annotate(
+            label,
+            xy=(0, 1), xycoords="axes fraction",
+            xytext=(4, -4), textcoords="offset points",
             fontsize=10,
             fontweight="normal",
             va="top", ha="left"

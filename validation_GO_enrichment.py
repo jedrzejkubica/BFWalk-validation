@@ -73,7 +73,8 @@ def parse_go_results(go_results_file):
     return(terms)
 
 
-def main(go_results_file, fdr_cutoff=0.05, out_table="significant_terms.tsv", out_plot="dotplot.png", top=20):
+def main(go_results_file, fdr_cutoff=0.05, out_table="significant_terms.tsv",
+         out_plot="dotplot.png", top=20, label_width=4.5):
 
     logger.info(f"Parsing GO enrichment results from {go_results_file}")
 
@@ -107,18 +108,37 @@ def main(go_results_file, fdr_cutoff=0.05, out_table="significant_terms.tsv", ou
     top_terms = significant_terms[:top]
     top_terms.reverse()
 
-    matplotlib.pyplot.figure(figsize=(8, 0.35 * len(top_terms) + 1.5))
+    # fixed margins (in inches) instead of tight_layout(), so that the axes sit at
+    # the same position in every output image whatever the length of the GO term
+    # names: panels (a, b, c, d...) assembled from several dotplots then line up
+    margin_left = label_width
+    margin_right = 1.0     # room for the colorbar and its label
+    margin_top = 0.3
+    margin_bottom = 0.6
+    cbar_gap = 0.15
+    cbar_width = 0.15
+    axes_width = 3.0
+    axes_height = 0.35 * len(top_terms) + 0.6
+    fig_width = margin_left + axes_width + cbar_gap + cbar_width + margin_right
+    fig_height = margin_bottom + axes_height + margin_top
+
+    fig = matplotlib.pyplot.figure(figsize=(fig_width, fig_height))
+    ax = fig.add_axes([margin_left / fig_width, margin_bottom / fig_height,
+                       axes_width / fig_width, axes_height / fig_height])
+    cax = fig.add_axes([(margin_left + axes_width + cbar_gap) / fig_width, margin_bottom / fig_height,
+                        cbar_width / fig_width, axes_height / fig_height])
     # dot size is proportional to the number of proteins annotated to each term
-    plot = matplotlib.pyplot.scatter([t["fold"] for t in top_terms],
-                    [t["term"] for t in top_terms],
-                    s=[t["count"] * 5 for t in top_terms],
-                    c=[t["fdr"] for t in top_terms],
-                    cmap="Reds_r",
-                    edgecolors="grey")
-    matplotlib.pyplot.colorbar(plot, label="FDR")
-    matplotlib.pyplot.xlabel("Fold enrichment")
-    matplotlib.pyplot.tight_layout()
-    matplotlib.pyplot.savefig(out_plot, dpi=300)
+    plot = ax.scatter([t["fold"] for t in top_terms],
+                      [t["term"] for t in top_terms],
+                      s=[t["count"] * 5 for t in top_terms],
+                      c=[t["fdr"] for t in top_terms],
+                      cmap="Reds_r",
+                      edgecolors="grey")
+    fig.colorbar(plot, cax=cax, label="FDR")
+    ax.set_xlabel("Fold enrichment")
+    # no bbox_inches="tight": it would crop each image differently and undo the alignment
+    fig.savefig(out_plot, dpi=300)
+    matplotlib.pyplot.close(fig)
 
     logger.info(f"Saved plot to {out_plot}")
 
@@ -163,6 +183,12 @@ if __name__ == "__main__":
                         type=int,
                         required=False,
                         default=20)
+    parser.add_argument('--label_width',
+                        help="Space reserved for the GO term labels, in inches; use the same value " +
+                        "for all panels of a figure, increase it if long labels are cut (default: 4.5)",
+                        type=float,
+                        required=False,
+                        default=4.5)
 
     args = parser.parse_args()
 
@@ -171,7 +197,8 @@ if __name__ == "__main__":
              fdr_cutoff=args.fdr,
              out_table=args.out_table,
              out_plot=args.out_plot,
-             top=args.top)
+             top=args.top,
+             label_width=args.label_width)
 
     except Exception as e:
         # details on the issue should be in the exception name, print to stderr and die

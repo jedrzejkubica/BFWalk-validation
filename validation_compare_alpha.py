@@ -133,9 +133,9 @@ def plot_CDF(BFWalk_curve_alpha03, BFWalk_AUC_alpha03, random_curve, random_AUC,
     x = range(network_size)
     matplotlib.pyplot.plot(x, BFWalk_curve_alpha03, label="alpha 0.3 (AUC={:.3f})".format(BFWalk_AUC_alpha03), color="#E1BE6A")
     if BFWalk_curve_alpha05:
-        matplotlib.pyplot.plot(x, BFWalk_curve_alpha05, label="alpha 0.5 (AUC={:.3f})".format(BFWalk_AUC_alpha05), color="#40B0A6")
+        matplotlib.pyplot.plot(x, BFWalk_curve_alpha05, label="alpha 0.5 (AUC={:.3f})".format(BFWalk_AUC_alpha05), color="#DC267F")    
     if BFWalk_curve_alpha07:
-        matplotlib.pyplot.plot(x, BFWalk_curve_alpha07, label="alpha 0.7 (AUC={:.3f})".format(BFWalk_AUC_alpha07), color="#D41159")
+        matplotlib.pyplot.plot(x, BFWalk_curve_alpha07, label="alpha 0.7 (AUC={:.3f})".format(BFWalk_AUC_alpha07), color="#40B0A6")
     matplotlib.pyplot.plot(x, random_curve, label="random (AUC={:.3f})".format(random_AUC), color="#004D40")
 
     matplotlib.pyplot.xlabel("rank x", fontsize=12)

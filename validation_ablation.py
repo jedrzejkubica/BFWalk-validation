@@ -128,14 +128,14 @@ def ranks_to_curve(ranks, network_size):
     return(curve, AUC_norm)
 
 
-def plot_CDF(BFWalk_curve_alpha03, BFWalk_AUC_alpha03, random_curve, random_AUC, network_size, pheno="", out="CDF.png",
+def plot_CDF(BFWalk_curve, BFWalk_AUC, random_curve, random_AUC, network_size, pheno="", out="CDF.png",
              BFWalk_curve_outdegree=None, BFWalk_AUC_outdegree=None, BFWalk_curve_withBacktrack=None, BFWalk_AUC_withBacktrack=None):
     x = range(network_size)
-    matplotlib.pyplot.plot(x, BFWalk_curve_alpha03, label="BFWalk (AUC={:.3f})".format(BFWalk_AUC_alpha03), color="#E1BE6A")
+    matplotlib.pyplot.plot(x, BFWalk_curve, label="BFWalk (AUC={:.3f})".format(BFWalk_AUC), color="#FFB000")
     if BFWalk_curve_outdegree:
-        matplotlib.pyplot.plot(x, BFWalk_curve_outdegree, label="BFWalk out-degree (AUC={:.3f})".format(BFWalk_AUC_outdegree), color="#40B0A6")
+        matplotlib.pyplot.plot(x, BFWalk_curve_outdegree, label="BFWalk out-degree (AUC={:.3f})".format(BFWalk_AUC_outdegree), color="#648FFF")
     if BFWalk_curve_withBacktrack:
-        matplotlib.pyplot.plot(x, BFWalk_curve_withBacktrack, label="BFWalk with backtracking (AUC={:.3f})".format(BFWalk_AUC_withBacktrack), color="#D41159")
+        matplotlib.pyplot.plot(x, BFWalk_curve_withBacktrack, label="BFWalk with backtracking (AUC={:.3f})".format(BFWalk_AUC_withBacktrack), color="#DC267F")
     matplotlib.pyplot.plot(x, random_curve, label="random (AUC={:.3f})".format(random_AUC), color="#004D40")
 
     matplotlib.pyplot.xlabel("rank x", fontsize=12)
